@@ -214,3 +214,35 @@ def training_dashboard(root="results"):
     stop.on_click(request_stop)
     return widgets.VBox([widgets.HBox([task, seed]), budget, widgets.HBox([start, stop]),
                          progress, status, chart, error])
+
+
+def parallel_results_explorer(root="results/worker-comparison"):
+    """Inspect all seeds of the matched asynchronous worker comparison."""
+    from .comparison import load_runs, aggregate, comparison_figure, format_stat
+    root = Path(root)
+    try:
+        runs = load_runs(root)
+    except FileNotFoundError:
+        return widgets.HTML("Run the complete worker benchmark first, then rerun this cell.")
+    groups = aggregate(runs)
+    axis = widgets.Dropdown(options=[("Interactions", "step"), ("Wall seconds", "wall_seconds")], description="X axis:")
+    output, table = widgets.Output(), widgets.Output()
+
+    def refresh(change=None):
+        with output:
+            clear_output(wait=True)
+            figure = comparison_figure(runs, axis.value)
+            display(figure)
+            plt.close(figure)
+
+    with table:
+        from IPython.display import Markdown
+        rows = ["| Workers | Fresh-target success | Full-budget wall seconds | Criterion reached |",
+                "|---:|---:|---:|---:|"]
+        for workers, group in groups.items():
+            rows.append(f"| {workers} | {format_stat(group['metrics']['held_out_success_rate'], True, 1)} | "
+                        f"{format_stat(group['metrics']['training_wall_seconds'])} | {group['reached']}/{group['seeds']} |")
+        display(Markdown("\n".join(rows)))
+    axis.observe(refresh, names="value")
+    refresh()
+    return widgets.VBox([axis, output, table])

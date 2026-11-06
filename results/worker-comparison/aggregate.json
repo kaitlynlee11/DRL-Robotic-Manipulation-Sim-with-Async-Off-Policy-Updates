@@ -1,0 +1,278 @@
+{
+  "1": {
+    "workers": 1,
+    "seeds": 3,
+    "reached": 2,
+    "metrics": {
+      "average_training_episodic_reward": {
+        "mean": -25.53388976641313,
+        "std": 5.990680132248369,
+        "n": 3
+      },
+      "training_success_rate": {
+        "mean": 0.6950979154239469,
+        "std": 0.11863201196055652,
+        "n": 3
+      },
+      "final_evaluation_return": {
+        "mean": -9.15779821554643,
+        "std": 4.548281253155663,
+        "n": 3
+      },
+      "final_evaluation_success_rate": {
+        "mean": 0.8666666666666667,
+        "std": 0.23094010767585033,
+        "n": 3
+      },
+      "held_out_mean_return": {
+        "mean": -12.010300786919935,
+        "std": 4.116481048904138,
+        "n": 3
+      },
+      "held_out_success_rate": {
+        "mean": 0.8366666666666668,
+        "std": 0.16010413278030436,
+        "n": 3
+      },
+      "training_wall_seconds": {
+        "mean": 59.98937016663452,
+        "std": 1.535555560338688,
+        "n": 3
+      },
+      "total_wall_seconds": {
+        "mean": 60.61275336666343,
+        "std": 1.7632802752189645,
+        "n": 3
+      },
+      "startup_seconds": {
+        "mean": 2.7959999999341867,
+        "std": 0.9876341242572643,
+        "n": 3
+      },
+      "optimization_seconds": {
+        "mean": 53.47307183795298,
+        "std": 0.9378568432842024,
+        "n": 3
+      },
+      "queue_wait_seconds": {
+        "mean": 0.3186560010071844,
+        "std": 0.0010036115829786972,
+        "n": 3
+      },
+      "monitoring_evaluation_seconds": {
+        "mean": 2.4251363000366837,
+        "std": 0.37383882812091473,
+        "n": 3
+      },
+      "interactions_per_second": {
+        "mean": 333.5392011311735,
+        "std": 8.60337987448927,
+        "n": 3
+      },
+      "last_2000_mean_critic_loss": {
+        "mean": 0.020364203685816998,
+        "std": 0.010470410348562602,
+        "n": 3
+      },
+      "mean_policy_lag": {
+        "mean": 173.4786,
+        "std": 0.0,
+        "n": 3
+      }
+    },
+    "threshold_steps": {
+      "mean": 17000.0,
+      "std": 1414.213562373095,
+      "n": 2
+    },
+    "threshold_wall_seconds": {
+      "mean": 50.332643549889326,
+      "std": 5.494199254538018,
+      "n": 2
+    }
+  },
+  "2": {
+    "workers": 2,
+    "seeds": 3,
+    "reached": 2,
+    "metrics": {
+      "average_training_episodic_reward": {
+        "mean": -19.41559900716499,
+        "std": 7.07372255610147,
+        "n": 3
+      },
+      "training_success_rate": {
+        "mean": 0.8046302920623817,
+        "std": 0.15201493177637704,
+        "n": 3
+      },
+      "final_evaluation_return": {
+        "mean": -7.561871996909417,
+        "std": 3.0888491397657902,
+        "n": 3
+      },
+      "final_evaluation_success_rate": {
+        "mean": 0.9500000000000001,
+        "std": 0.08660254037844388,
+        "n": 3
+      },
+      "held_out_mean_return": {
+        "mean": -11.465852393184806,
+        "std": 5.744800190055611,
+        "n": 3
+      },
+      "held_out_success_rate": {
+        "mean": 0.8700000000000001,
+        "std": 0.21656407827707713,
+        "n": 3
+      },
+      "training_wall_seconds": {
+        "mean": 58.167585533267506,
+        "std": 0.43105622849036634,
+        "n": 3
+      },
+      "total_wall_seconds": {
+        "mean": 58.726911599903055,
+        "std": 0.7053039683795911,
+        "n": 3
+      },
+      "startup_seconds": {
+        "mean": 2.377106166599939,
+        "std": 0.047125869708447045,
+        "n": 3
+      },
+      "optimization_seconds": {
+        "mean": 52.56006248093521,
+        "std": 0.136662033230378,
+        "n": 3
+      },
+      "queue_wait_seconds": {
+        "mean": 0.2614406655387332,
+        "std": 0.0030922105022217652,
+        "n": 3
+      },
+      "monitoring_evaluation_seconds": {
+        "mean": 1.9795957334184398,
+        "std": 0.36805173687222503,
+        "n": 3
+      },
+      "interactions_per_second": {
+        "mean": 343.8467444052215,
+        "std": 2.5573836209051355,
+        "n": 3
+      },
+      "last_2000_mean_critic_loss": {
+        "mean": 0.01967583827181564,
+        "std": 0.021261207554048027,
+        "n": 3
+      },
+      "mean_policy_lag": {
+        "mean": 188.5314,
+        "std": 0.0,
+        "n": 3
+      }
+    },
+    "threshold_steps": {
+      "mean": 14000.0,
+      "std": 5656.85424949238,
+      "n": 2
+    },
+    "threshold_wall_seconds": {
+      "mean": 40.88888134993613,
+      "std": 16.236082095932765,
+      "n": 2
+    }
+  },
+  "4": {
+    "workers": 4,
+    "seeds": 3,
+    "reached": 3,
+    "metrics": {
+      "average_training_episodic_reward": {
+        "mean": -16.635355918912975,
+        "std": 2.418875913459807,
+        "n": 3
+      },
+      "training_success_rate": {
+        "mean": 0.888778771056721,
+        "std": 0.04167193811549674,
+        "n": 3
+      },
+      "final_evaluation_return": {
+        "mean": -6.307850039350053,
+        "std": 2.606355143705472,
+        "n": 3
+      },
+      "final_evaluation_success_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 3
+      },
+      "held_out_mean_return": {
+        "mean": -8.51606312865477,
+        "std": 0.9600629954988456,
+        "n": 3
+      },
+      "held_out_success_rate": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 3
+      },
+      "training_wall_seconds": {
+        "mean": 59.61455229995772,
+        "std": 1.439371083079173,
+        "n": 3
+      },
+      "total_wall_seconds": {
+        "mean": 60.041553466736026,
+        "std": 1.454999751089256,
+        "n": 3
+      },
+      "startup_seconds": {
+        "mean": 2.74278449996685,
+        "std": 0.06979748460597458,
+        "n": 3
+      },
+      "optimization_seconds": {
+        "mean": 53.44814491605697,
+        "std": 1.2086615835901828,
+        "n": 3
+      },
+      "queue_wait_seconds": {
+        "mean": 0.241747770148019,
+        "std": 0.005371847566724924,
+        "n": 3
+      },
+      "monitoring_evaluation_seconds": {
+        "mean": 2.0011944666815302,
+        "std": 0.2747523170106096,
+        "n": 3
+      },
+      "interactions_per_second": {
+        "mean": 335.61725021450906,
+        "std": 7.995325492734009,
+        "n": 3
+      },
+      "last_2000_mean_critic_loss": {
+        "mean": 0.00909418274097455,
+        "std": 0.0034515907438524827,
+        "n": 3
+      },
+      "mean_policy_lag": {
+        "mean": 218.58579999999998,
+        "std": 3.4809342861069267e-14,
+        "n": 3
+      }
+    },
+    "threshold_steps": {
+      "mean": 15333.333333333334,
+      "std": 1154.7005383792514,
+      "n": 3
+    },
+    "threshold_wall_seconds": {
+      "mean": 45.605723566686116,
+      "std": 3.802587903736582,
+      "n": 3
+    }
+  }
+}

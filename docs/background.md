@@ -58,7 +58,7 @@ Gymnasium distinguishes **termination** from **truncation**. A true terminal sta
 
 In Gu et al.'s architecture [1, Section IV-A and Algorithm 1], collectors execute policies on separate robots while one learner samples a shared replay buffer and updates a network. Each collector refreshes its policy at the beginning of an episode. Collection and optimization proceed independently, so backpropagation does not block robot control.
 
-An analogous future DDPG extension would use this flow:
+The DDPG extension in `ddpg/parallel.py` uses this flow:
 
 ```text
 collector 1: local actor + environment --+
@@ -82,7 +82,7 @@ The native reward combines negative fingertip distance and negative squared cont
 
 The baseline uses two 256-unit ReLU layers in each network, a tanh actor scaled to action bounds, Adam learning rates of 1e-4 (actor) and 1e-3 (critic), gamma 0.99, tau 0.005, uniform replay capacity 100,000, and minibatches of 128. Training starts with 1,000 random actions, then uses Gaussian exploration with standard deviation 0.1 times each action half-range. After warmup and sufficient replay, it applies one update per interaction.
 
-These are explicit project choices. The paper uses two 100-unit hidden layers, injects DDPG actions at the second critic hidden layer, describes temporally correlated exploration, and uses gamma 0.98 in its simulation experiments. Its reaching task uses a 7-DoF arm and a 5 cm criterion. This baseline concatenates actions at the critic input, omits batch normalization, and uses Gymnasium's smaller task. The implementation is **single-worker and synchronous**; asynchronous collection and the 2/4-worker experiments are future work.
+These are explicit project choices. The paper uses two 100-unit hidden layers, injects DDPG actions at the second critic hidden layer, describes temporally correlated exploration, and uses gamma 0.98 in its simulation experiments. Its reaching task uses a 7-DoF arm and a 5 cm criterion. This baseline concatenates actions at the critic input, omits batch normalization, and uses Gymnasium's smaller task. The original `ddpg.train` baseline remains single-worker and synchronous. The newer `ddpg.parallel` implementation supports 1, 2 and 4 asynchronous collectors with one learner; the [worker comparison report](worker-comparison.md) describes its separate simplified 3D reaching environment, settings and measured results.
 
 ## Fair comparisons for the proposed study
 
@@ -90,7 +90,7 @@ For each worker count, keep network and environment settings, total collected tr
 
 Use multiple independent training seeds. Evaluate without exploration in separate environments at fixed aggregate interaction counts, with the same held-out target seeds across configurations. Reserve another seed set for final testing so hyperparameter choices do not overfit the monitoring set. Evaluation transitions must not enter replay or count toward the training budget.
 
-Report return and success against both training interactions and wall-clock time, together with uncertainty across training seeds. Report throughput, total learner updates, policy lag, and queue delay. Define sample efficiency as interactions to a prespecified success threshold and report runs that never reach it. Log evaluation overhead consistently when comparing wall-clock speed. The current runner records episode return, success, distance, evaluation return variability, elapsed seconds, and update counts; it does not yet implement worker comparisons or aggregate statistical plots.
+Report return and success against both training interactions and wall-clock time, together with uncertainty across training seeds. Report throughput, total learner updates, policy lag, and queue delay. Define sample efficiency as interactions to a prespecified success threshold and report runs that never reach it. Log evaluation overhead consistently when comparing wall-clock speed. The parallel runner logs each critic update, per-worker transitions, episode outcomes, fixed-target evaluation curves, threshold crossings and fresh-target scores. `ddpg.benchmark` runs matched multi-seed comparisons and `ddpg.comparison` generates aggregate plots and a report.
 
 ## References
 

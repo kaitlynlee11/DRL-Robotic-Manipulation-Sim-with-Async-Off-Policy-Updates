@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 nb = nbf.v4.new_notebook()
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 nb.cells = [
-    md("""# One DDPG agent: random 3D reaching and door opening
+    md("""# DDPG: reaching, door opening, and asynchronous workers
 
 Explore an untrained policy, inspect measured learning curves, replay the trained agent, or train a fresh agent with live progress.
 
@@ -38,7 +38,7 @@ from ddpg.notebook_ui import training_dashboard, results_explorer, episode_viewe
 RESULTS = ROOT / 'results'
 print('Project:', ROOT)
 print('Python:', sys.executable)
-print('One learner, one environment, CPU. No asynchronous workers.')"""),
+print('Single-environment controls below; matched asynchronous comparison at the end.')"""),
     md("""## How the agent learns
 
 The actor predicts XYZ velocity commands in [-1, 1]. MuJoCo scales these to velocity-servo setpoints of ±0.4 m/s. A critic learns from replayed transitions and the actor follows the critic's action gradient. Slowly updated target networks provide Bellman targets. This is DDPG, with no demonstrations or scripted policy.
@@ -96,6 +96,29 @@ Use this API for repeatable runs without widget overhead. Every call starts a ne
 - [Project background](../docs/background.md) and [measured experiment report](../docs/notebook-experiments.md).
 
 Door and reaching times should not be compared as equivalent problem difficulty. The door starts near the contact location, has no latch or restoring spring, and uses a shaped reward. The random targets lie in a bounded reachable box. Success here does not establish that DDPG can open a real door or solve the paper's benchmark."""),
+    md("""## Compare 1, 2 and 4 asynchronous environment workers
+
+The extension uses independent environment processes contributing transitions to **one shared replay buffer**, with **one centralized actor/critic learner**. Workers use inference-only actor copies refreshed from locked, versioned shared-memory snapshots. They do not update gradients. Every comparison run uses the same **20,000 total interactions**, 1,000 aggregate warmup actions, and **19,000 learner updates**, with three training seeds per worker count. The 1-worker reference uses this same asynchronous architecture; the older early-stopped runs above are not included.
+
+The panels show noise-free episodic reward, success, noisy training reward, and critic MSE. Thin lines show seeds, thick lines show means, and bands show one sample standard deviation. Losses are logged every update and averaged within the 2,000-interaction evaluation intervals. The criterion is 90% success on two consecutive monitoring evaluations; runs that never meet it are censored at 20,000 interactions. Training continues after a crossing for fair final-budget comparisons.
+
+Switch the X axis to distinguish sample efficiency from elapsed time. Timings include worker startup, monitoring and shutdown; fresh-target testing is reported separately. See the [measured report](../docs/worker-comparison.md) for all requested metrics, per-seed outcomes, limitations and commands."""),
+    code("""from ddpg.notebook_ui import parallel_results_explorer
+display(parallel_results_explorer(RESULTS / 'worker-comparison'))"""),
+    md("""### Replay the shared learned policy
+
+Each selected checkpoint is the centralized learner's final actor, not a separate policy trained by one worker. Change the saved worker count/seed below and load an episode to inspect the same reaching task."""),
+    code("display(episode_viewer(RESULTS / 'worker-comparison'))"),
+    md("""### Launch another matched comparison
+
+Use the CLI from a terminal so the Windows spawn entry point is protected correctly. This trains all nine runs sequentially; it preserves the completed comparison. Raw files include every critic update and every worker's contribution, policy lag and queue delay.
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m ddpg.benchmark --output results/worker-comparison-new --steps 20000 --seeds 0 1 2
+.\\.venv\\Scripts\\python.exe -m ddpg.comparison --input results/worker-comparison-new --report docs/worker-comparison-new.md
+```
+
+For an individual run use `python -m ddpg.parallel --workers 4 --steps 20000 --seed 3 --output results/parallel-w4-seed3`. The worker count can be 1, 2 or 4. All collectors contribute to one actor and critic. The experiment report uses the simplified 3D reaching task, not the door task or a full articulated arm."""),
 ]
 nb.metadata = dict(kernelspec=dict(display_name="Python (project .venv)", language="python", name="python3"),
                    language_info=dict(name="python", version="3.13"))
