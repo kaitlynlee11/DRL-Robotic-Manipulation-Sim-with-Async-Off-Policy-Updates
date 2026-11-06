@@ -1,0 +1,38 @@
+{
+  "task": "door",
+  "seed": 0,
+  "status": "criterion_met",
+  "step": 4000,
+  "updates": 3000,
+  "wall_seconds": 9.103635600069538,
+  "training_seconds": 8.503786000423133,
+  "first_training_success": {
+    "step": 1248,
+    "updates": 248,
+    "wall_seconds": 1.1446420999709517,
+    "training_seconds": 0.7683716001920402
+  },
+  "first_evaluation_success": {
+    "step": 2000,
+    "updates": 1000,
+    "wall_seconds": 3.1325260000303388,
+    "training_seconds": 2.7562555002514273,
+    "evaluation_seed": 10000,
+    "target": [
+      0.32,
+      0.0,
+      0.25
+    ],
+    "episode_steps": 26
+  },
+  "reliable_success": {
+    "step": 4000,
+    "updates": 3000,
+    "wall_seconds": 8.98740669991821,
+    "training_seconds": 8.498961200239137
+  },
+  "held_out_success_rate": 1.0,
+  "held_out_episodes": 100,
+  "evaluation_seconds": 0.5996909998357296,
+  "visualization_seconds": 0.00015859981067478657
+}

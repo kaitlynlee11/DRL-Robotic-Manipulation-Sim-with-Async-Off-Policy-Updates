@@ -1,0 +1,5 @@
+-r requirements-dev.txt
+jupyterlab>=4,<5
+ipywidgets>=8,<9
+matplotlib>=3.9,<4
+nbclient>=0.10,<1

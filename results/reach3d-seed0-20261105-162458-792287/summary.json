@@ -1,0 +1,38 @@
+{
+  "task": "reach3d",
+  "seed": 0,
+  "status": "criterion_met",
+  "step": 16000,
+  "updates": 15000,
+  "wall_seconds": 48.21828110003844,
+  "training_seconds": 46.12651540036313,
+  "first_training_success": {
+    "step": 2978,
+    "updates": 1978,
+    "wall_seconds": 7.183863900136203,
+    "training_seconds": 6.429287099977955
+  },
+  "first_evaluation_success": {
+    "step": 6000,
+    "updates": 5000,
+    "wall_seconds": 16.903042000019923,
+    "training_seconds": 15.759641399839893,
+    "evaluation_seed": 10000,
+    "target": [
+      0.26467331265252947,
+      0.10676868643107938,
+      0.30505443285247713
+    ],
+    "episode_steps": 19
+  },
+  "reliable_success": {
+    "step": 16000,
+    "updates": 15000,
+    "wall_seconds": 48.0942626001779,
+    "training_seconds": 46.121356500312686
+  },
+  "held_out_success_rate": 0.77,
+  "held_out_episodes": 100,
+  "evaluation_seconds": 2.088423599721864,
+  "visualization_seconds": 0.003342099953442812
+}

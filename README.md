@@ -1,2 +1,53 @@
 # DRL-Robotic-Manipulation-Sim-with-Async-Off-Policy-Updates
 Research Project for EN.525.637.81: Foundations of Reinforcement Learning based on Deep Reinforcement Learning for Robotic Manipulation with Asynchronous Off-Policy Updates by  Gu et al. (2017)
+
+See the [project proposal](docs/DRL-project-proposal.md) and [DDPG and asynchronous learning background](docs/background.md).
+
+## Setup
+
+Use Python 3.11 or newer. From the repository root in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+The `gymnasium[mujoco]` extra installs the modern MuJoCo bindings; no `mujoco-py` setup or separate MuJoCo license is needed. Headless training uses no viewer. `--render` requires a working desktop/OpenGL context.
+
+`requirements-lock.txt` records the exact packages validated on Windows/Python 3.13. Install it instead of `requirements-dev.txt` to recreate that environment; use the broader requirements for other supported Python versions.
+
+## Train and evaluate
+
+```powershell
+# Short integration run; this does not establish convergence.
+.\.venv\Scripts\python.exe -m ddpg.train --steps 300 --warmup 64 --batch-size 32 --hidden 64 --eval-every 150 --eval-episodes 2 --output runs/smoke
+
+# Full baseline, with a separate output directory for each seed.
+.\.venv\Scripts\python.exe -m ddpg.train --steps 100000 --seed 0 --output runs/ddpg-seed0
+
+# Deterministic evaluation; add --render to watch the arm.
+.\.venv\Scripts\python.exe -m ddpg.train --checkpoint runs/ddpg-seed0/checkpoint.pt --eval-episodes 20 --seed 100
+
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Use `python -m ddpg.train --help` for options. The baseline is CPU by default; `--device cuda` requires a compatible PyTorch installation. Existing output directories are rejected to protect experiment results.
+
+Each run writes `config.json` (settings and library versions), `episodes.csv` (training returns, lengths, any-step success and final distance), `evaluation.csv` (noise-free return, success rate, distance, aggregate training steps, updates and elapsed time), and `checkpoint.pt` (networks and optimizers). Evaluation uses a separate environment with fixed seeds and does not add data to replay. Wall-clock logs include evaluation overhead. Checkpoints support evaluation, not exact training resumption: replay and random-generator state are not saved. Training defaults are a starting point and have not been tuned or shown to solve the task.
+
+`ddpg/agent.py` implements uniform replay, bounded actor actions, a critic, detached Bellman targets and soft target updates. `ddpg/env.py` adds a configurable success metric to standard MuJoCo `Reacher-v5` without changing rewards or episode limits. True terminations stop bootstrapping; time-limit truncations retain it.
+
+This is the proposal's **single-worker DDPG baseline**. Multi-worker asynchronous collection and the 1/2/4-worker comparison are not implemented yet. The background explains how that extension relates to Gu et al.'s asynchronous NAF algorithm.
+
+## Interactive notebook: 3D reaching and door opening
+
+The [Jupyter notebook](notebooks/ddpg_interactive.ipynb) adds interactive learning curves, a MuJoCo episode player, trained/untrained comparisons, and start/stop controls for fresh single-agent training. It includes actual measured runs and saved policies. Install notebook dependencies and launch it from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-notebook.txt
+.\.venv\Scripts\python.exe -m jupyterlab notebooks/ddpg_interactive.ipynb
+```
+
+In VS Code, open the notebook and select `.venv/Scripts/python.exe` as its kernel, then run all cells. The training button starts a new run; existing experiments are preserved. Widget controls require a live kernel and MuJoCo rendering requires an OpenGL context.
+
+These new tasks use a simplified three-axis Cartesian end effector, including passive-door contact physics, rather than the paper's full articulated robot and latch. The reaching agent's first observed noise-free success occurred after **8.58 training seconds / 4,000 interactions**. It met the monitoring criterion after **36.90 seconds / 14,000 interactions** and scored **83% on 100 fresh targets**. The door agent met its criterion after **8.50 seconds / 4,000 interactions**, with **100% fresh-start success**. These are single-seed measurements on this machine. See the [experiment report](docs/notebook-experiments.md) for success definitions, timing boundaries, limitations and evidence.
