@@ -70,3 +70,23 @@ Report plotting and notebook controls require `requirements-notebook.txt`; the h
 Use the module entry points from a terminal; custom Python scripts that start workers must call them under `if __name__ == '__main__':` for Windows spawn compatibility. The recorded [worker comparison report](docs/worker-comparison.md) and the final notebook section compare all requested metrics. Every run records training episode rewards/success, noise-free evaluations, per-update actor and critic loss, per-transition policy lag and queue delay, per-worker contributions, threshold interactions/time, full-budget training wall time, fresh-target test scores, and final/threshold checkpoints.
 
 The matched study uses **20,000 total interactions and 19,000 learner updates per run**, three seeds, and the same network/replay/noise settings for every worker count. The 90% target requires two consecutive fixed-target evaluations. Training continues to the common budget; unsuccessful threshold runs remain censored. Wall time includes model/worker setup, learning, monitoring, I/O and shutdown; fresh-target test time is separate. Asynchronous scheduling is nondeterministic. Saved policies support evaluation, not exact resumption.
+
+## Thirty-seed study
+
+The [30-seed results summary](docs/30-seed-results-summary.md) compares rewards, success, sample efficiency, training time, critic loss, and uncertainty across all three configurations.
+
+The expanded [30-seed notebook](notebooks/ddpg_30_seed_comparison.ipynb) examines 90 fresh runs: seeds 0-29 for each of 1, 2 and 4 asynchronous workers, using the comparison report's unchanged hyperparameters. The earlier three-seed results remain separate.
+
+Saved outputs include [per-run rewards, success rates, training types and times](results/worker-comparison-30-seeds/training-results.csv), [all evaluation checkpoints](results/worker-comparison-30-seeds/evaluation-history.csv), [learning-curve data](results/worker-comparison-30-seeds/learning-curves.csv), and [summary statistics](results/worker-comparison-30-seeds/study-summary.json). PNG and SVG figures show reward/success versus interactions and wall time, plus the distribution of full-budget training times. Curve bands are 95% pointwise bootstrap confidence intervals across training seeds; individual seed curves and sample standard deviations are also retained. The final fresh-target test uses 100 episodes per seed.
+
+```powershell
+# Reproduce training in a fresh directory (90 sequential runs).
+.\.venv\Scripts\python.exe -m ddpg.benchmark --output results/another-30-seed-study --steps 20000 --seeds (0..29)
+
+# Audit and regenerate the recorded study's analysis and separate notebook.
+.\.venv\Scripts\python.exe tools/verify_worker_results.py results/worker-comparison-30-seeds
+.\.venv\Scripts\python.exe -m ddpg.seed_study --input results/worker-comparison-30-seeds
+.\.venv\Scripts\python.exe tools/execute_notebook.py notebooks/ddpg_30_seed_comparison.ipynb
+```
+
+`protocol.json` records the reference hyperparameters and training-source hashes; the analysis rejects incomplete runs or changed settings/source. The 30-seed notebook reads saved results without launching new training. Timing includes model and worker setup, collection, learning, monitoring, I/O and shutdown; fresh-target testing is included only in the separate total-run time.

@@ -1,0 +1,33 @@
+{
+  "workers": 1,
+  "seed": 21,
+  "task": "reach3d",
+  "steps": 20000,
+  "updates": 19000,
+  "reserved_interactions": 20000,
+  "worker_interactions": [
+    20000
+  ],
+  "status": "completed",
+  "threshold": {
+    "step": 20000,
+    "updates": 19000,
+    "wall_seconds": 78.85284180007875
+  },
+  "startup_seconds": 2.540539799956605,
+  "training_wall_seconds": 78.92359329992905,
+  "total_wall_seconds": 79.6334601000417,
+  "monitoring_evaluation_seconds": 3.2355440005194396,
+  "optimization_seconds": 71.42589119262993,
+  "queue_wait_seconds": 0.3964563000481576,
+  "interactions_per_second": 253.40964803762907,
+  "average_training_episodic_reward": -22.280677217096454,
+  "training_success_rate": 0.7223476297968398,
+  "final_evaluation_return": -9.041395279739683,
+  "final_evaluation_success_rate": 0.95,
+  "held_out_mean_return": -11.53915553373364,
+  "held_out_success_rate": 0.97,
+  "last_2000_mean_critic_loss": 0.018363285611150786,
+  "mean_policy_lag": 173.4786,
+  "max_policy_lag": 215
+}

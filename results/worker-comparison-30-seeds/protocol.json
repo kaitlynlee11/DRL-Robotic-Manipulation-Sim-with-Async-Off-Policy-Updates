@@ -1,0 +1,71 @@
+{
+  "study": "30-seed asynchronous DDPG comparison",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "worker_counts": [
+    1,
+    2,
+    4
+  ],
+  "reference": "results/worker-comparison/w1-seed0/config.json",
+  "agent": {
+    "hidden": 128,
+    "actor_lr": 0.001,
+    "critic_lr": 0.001,
+    "gamma": 0.98,
+    "tau": 0.005,
+    "capacity": 100000,
+    "batch_size": 128
+  },
+  "experiment_except_workers_seed": {
+    "task": "reach3d",
+    "steps": 20000,
+    "warmup": 1000,
+    "eval_every": 2000,
+    "eval_episodes": 20,
+    "test_episodes": 100,
+    "required_success": 0.9,
+    "consecutive_evaluations": 2,
+    "chunk_size": 16,
+    "publish_every": 64,
+    "worker_timeout": 90.0
+  },
+  "source_sha256": {
+    "ddpg/parallel.py": "701f6f1040c2d180275fef69c921ccf2f8c54036edd1caf49f1c1f950b1bd2f9",
+    "ddpg/agent.py": "fd79801bab7e66411c609a12d34786a91569d328ef8317e48a278229b44fda9d",
+    "ddpg/tasks.py": "39077b92e680a1d82df5f4457355ae6d0cdef087ea69507211507c457f6adc07",
+    "ddpg/experiment.py": "039fa1e4d448762c50fc69344e54e7b097d8ec3f4111de37c4c5109cdcd4c20b"
+  },
+  "training_type": "asynchronous collection with centralized DDPG learner",
+  "source_recorded_utc": "2026-12-02T01:56:22.945346+00:00"
+}

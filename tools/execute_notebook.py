@@ -1,5 +1,6 @@
 """Execute the notebook using this Python interpreter and local kernel files."""
 from pathlib import Path
+import argparse
 import os
 import sys
 
@@ -13,7 +14,9 @@ runtime.mkdir(parents=True, exist_ok=True)
 os.environ["JUPYTER_RUNTIME_DIR"] = str(runtime)
 os.environ["IPYTHONDIR"] = str(runtime / "ipython")
 os.environ["MPLCONFIGDIR"] = str(runtime / "matplotlib")
-path = ROOT / "notebooks" / "ddpg_interactive.ipynb"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("path", nargs="?", default=str(ROOT / "notebooks" / "ddpg_interactive.ipynb"))
+path = Path(parser.parse_args().path).resolve()
 notebook = nbformat.read(path, as_version=4)
 manager = KernelManager(kernel_name="python3", connection_file=str(runtime / "kernel.json"))
 manager.kernel_spec.argv[0] = sys.executable

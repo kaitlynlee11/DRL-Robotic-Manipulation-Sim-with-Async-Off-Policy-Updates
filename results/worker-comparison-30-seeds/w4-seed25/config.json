@@ -1,0 +1,63 @@
+{
+  "experiment": {
+    "workers": 4,
+    "task": "reach3d",
+    "seed": 25,
+    "steps": 20000,
+    "warmup": 1000,
+    "eval_every": 2000,
+    "eval_episodes": 20,
+    "test_episodes": 100,
+    "required_success": 0.9,
+    "consecutive_evaluations": 2,
+    "chunk_size": 16,
+    "publish_every": 64,
+    "worker_timeout": 90.0
+  },
+  "agent": {
+    "hidden": 128,
+    "actor_lr": 0.001,
+    "critic_lr": 0.001,
+    "gamma": 0.98,
+    "tau": 0.005,
+    "capacity": 100000,
+    "batch_size": 128
+  },
+  "python": "3.13.12",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "device": "cpu",
+  "torch_threads_per_process": 1,
+  "cpu_count": 16,
+  "gymnasium": "1.2.3",
+  "mujoco": "3.17.0",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.4",
+  "start_method": "spawn",
+  "transition_queue_chunks": 8,
+  "monitoring_seed_start": 35000,
+  "test_seed_start": 125000,
+  "success_definition": "Within 0.025 m for 5 consecutive steps",
+  "workers": [
+    {
+      "worker": 0,
+      "pid": 58676,
+      "seed": 25
+    },
+    {
+      "worker": 1,
+      "pid": 89532,
+      "seed": 1000028
+    },
+    {
+      "worker": 2,
+      "pid": 15904,
+      "seed": 2000031
+    },
+    {
+      "worker": 3,
+      "pid": 61044,
+      "seed": 3000034
+    }
+  ]
+}
