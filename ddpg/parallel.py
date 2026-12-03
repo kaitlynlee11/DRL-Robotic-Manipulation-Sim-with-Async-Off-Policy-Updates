@@ -170,6 +170,7 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                     torch=torch.__version__, numpy=np.__version__, start_method="spawn",
                     transition_queue_chunks=8, monitoring_seed_start=10_000 + 1000 * s.seed,
                     test_seed_start=100_000 + 1000 * s.seed,
+                    door_reward_version=eval_env.door_reward_version if s.task == "door" else None,
                     success_definition="Within 0.025 m for 5 consecutive steps" if s.task == "reach3d"
                     else "Door >= 45 degrees for 5 consecutive steps")
 

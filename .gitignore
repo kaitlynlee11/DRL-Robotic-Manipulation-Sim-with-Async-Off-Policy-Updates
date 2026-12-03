@@ -6,3 +6,4 @@ __pycache__/
 runs/
 tmp/
 .ipynb_checkpoints/
+results/

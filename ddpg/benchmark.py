@@ -12,12 +12,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="results/worker-comparison")
     parser.add_argument("--steps", type=int, default=20_000)
+    parser.add_argument("--task", choices=("reach3d", "door"), default="reach3d")
     parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     parser.add_argument("--resume", action="store_true", help="Skip completed runs matching the manifest")
     args = parser.parse_args()
     if len(set(args.seeds)) != len(args.seeds):
         parser.error("Seeds must be unique")
-    settings = [ParallelExperiment(workers=workers, seed=seed, steps=args.steps)
+    settings = [ParallelExperiment(workers=workers, task=args.task, seed=seed, steps=args.steps)
                 for index, seed in enumerate(args.seeds)
                 for workers in ([1, 2, 4][index % 3:] + [1, 2, 4][:index % 3])]
     for item in settings:

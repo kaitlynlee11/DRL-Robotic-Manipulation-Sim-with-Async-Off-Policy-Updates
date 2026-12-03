@@ -5,6 +5,21 @@ import mujoco
 import numpy as np
 
 
+def door_progress_reward(old_angle, angle, old_distance, distance, action, success, gamma=0.98):
+    """Discount-consistent shaping; partial opening cannot pay a living reward."""
+    def potential(q, d):
+        return 10 * np.clip(q / (np.pi / 4), 0, 1) - 2 * np.clip(d, 0, 1)
+    before = potential(old_angle, old_distance)
+    after = 0.0 if success else potential(angle, distance)
+    progress = float(gamma * after - before)
+    time_cost = -0.1
+    control_cost = -0.01 * float(action @ action)
+    completion = 50.0 if success else 0.0
+    components = dict(reward_progress=progress, reward_time=time_cost,
+                      reward_control=control_cost, reward_completion=completion)
+    return sum(components.values()), components
+
+
 class CartesianTask(gym.Env):
     """A velocity-controlled XYZ end effector with physical door contact.
 
@@ -14,12 +29,16 @@ class CartesianTask(gym.Env):
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 25}
 
-    def __init__(self, task="reach3d", render_mode=None, horizon=100, tolerance=0.025):
+    def __init__(self, task="reach3d", render_mode=None, horizon=100, tolerance=0.025,
+                 door_reward_version="progress_v2"):
         if task not in ("reach3d", "door"):
             raise ValueError("Task must be reach3d or door")
         if render_mode not in (None, "rgb_array") or horizon < 1 or tolerance <= 0:
             raise ValueError("Invalid rendering, horizon, or tolerance")
         self.task, self.render_mode = task, render_mode
+        if door_reward_version not in ("legacy_v1", "progress_v2"):
+            raise ValueError("Unknown door reward version")
+        self.door_reward_version = door_reward_version
         self.horizon, self.tolerance = horizon, tolerance
         self.open_angle = np.pi / 4  # 45 degrees, held for five control steps
         self.frame_skip = 10
@@ -96,6 +115,7 @@ class CartesianTask(gym.Env):
             raise ValueError("Expected three finite actions")
         action = np.clip(action, -1, 1)
         old_angle = float(self.data.qpos[3]) if self.task == "door" else 0.0
+        old_distance = self._info()["distance"]
         self.data.ctrl[:] = action * 0.4
         mujoco.mj_step(self.model, self.data, nstep=self.frame_skip)
         mujoco.mj_forward(self.model, self.data)
@@ -106,11 +126,18 @@ class CartesianTask(gym.Env):
         success = self.hold >= 5
         if self.task == "reach3d":
             reward = -5 * info["distance"] - 0.01 * float(action @ action)
-        else:
+        elif self.door_reward_version == "legacy_v1":
             reward = (-2 * info["distance"] + 2 * info["door_angle"]
                       + 10 * (info["door_angle"] - old_angle) - 0.01 * float(action @ action))
-        reward += 5.0 if success else 0.0
-        return self._observation(), reward, success, self.steps >= self.horizon and not success, self._info()
+        else:
+            reward, components = door_progress_reward(old_angle, info["door_angle"], old_distance,
+                                                       info["distance"], action, success)
+        if self.task == "reach3d" or self.door_reward_version == "legacy_v1":
+            reward += 5.0 if success else 0.0
+        result_info = self._info()
+        if self.task == "door" and self.door_reward_version == "progress_v2":
+            result_info.update(components)
+        return self._observation(), reward, success, self.steps >= self.horizon and not success, result_info
 
     def render(self):
         if self.render_mode != "rgb_array":
