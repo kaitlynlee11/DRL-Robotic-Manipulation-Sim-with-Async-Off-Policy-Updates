@@ -27,6 +27,13 @@ from .experiment import evaluate_policy
 from .tasks import CartesianTask
 
 
+def make_worker_env(settings):
+    if getattr(settings, "goal_conditioned", False):
+        from .her import GoalTask
+        return GoalTask(settings.task)
+    return CartesianTask(settings.task)
+
+
 @dataclass
 class ParallelExperiment:
     workers: int = 1
@@ -71,11 +78,11 @@ def _collector(worker_id, settings, config, shared_parameters, policy_version, p
     try:
         torch.set_num_threads(1)
         torch.set_num_interop_threads(1)
-        env = CartesianTask(settings.task)
+        env = make_worker_env(settings)
         seed = settings.seed + 1_000_003 * worker_id
         rng = np.random.default_rng(seed)
         env.action_space.seed(seed)
-        actor = Actor(14, env.action_space.low, env.action_space.high, config.hidden).eval()
+        actor = Actor(env.observation_space.shape[0], env.action_space.low, env.action_space.high, config.hidden).eval()
         version = -1
         obs, _ = env.reset(seed=seed)
         episode_return, episode_length, episode_index = 0.0, 0, 0
@@ -140,8 +147,13 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
     start = time.perf_counter()
     torch.set_num_threads(1)
     config = Config(hidden=128, actor_lr=1e-3, gamma=0.98)
-    eval_env = CartesianTask(s.task)
-    agent = DDPG(14, eval_env.action_space.low, eval_env.action_space.high, config, s.seed)
+    eval_env = make_worker_env(s)
+    agent = DDPG(eval_env.observation_space.shape[0], eval_env.action_space.low, eval_env.action_space.high, config, s.seed)
+    if getattr(s, "replay_strategy", "uniform") == "her":
+        from .her import HERReplayBuffer
+        agent.replay = HERReplayBuffer(agent.obs_dim, 3, config.capacity, s.seed, s.task, s.her_probability)
+        if getattr(s, "log_sampled_goals", False):
+            agent.replay.start_goal_log(output / "sampled-goals.bin")
     ctx = mp.get_context("spawn")
     vector = torch.nn.utils.parameters_to_vector(agent.actor.parameters()).detach().numpy()
     shared_parameters = ctx.RawArray("f", len(vector))
@@ -170,7 +182,9 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                     torch=torch.__version__, numpy=np.__version__, start_method="spawn",
                     transition_queue_chunks=8, monitoring_seed_start=10_000 + 1000 * s.seed,
                     test_seed_start=100_000 + 1000 * s.seed,
-                    door_reward_version=eval_env.door_reward_version if s.task == "door" else None,
+                    door_reward_version=eval_env.unwrapped.door_reward_version if s.task == "door" else None,
+                    replay_strategy=getattr(s, "replay_strategy", "uniform"),
+                    observation_dim=agent.obs_dim,
                     success_definition="Within 0.025 m for 5 consecutive steps" if s.task == "reach3d"
                     else "Door >= 45 degrees for 5 consecutive steps")
 
@@ -200,6 +214,7 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                    mean_policy_lag=float(np.mean(lag_window)) if lag_window else None,
                    max_policy_lag=max(lag_window, default=0),
                    mean_queue_delay_seconds=float(np.mean(delay_window)) if delay_window else None)
+        row["her_fraction"] = getattr(agent.replay, "relabeled", 0) / max(1, getattr(agent.replay, "sampled", 0))
         streak = streak + 1 if row["success_rate"] >= s.required_success else 0
         if threshold is None and streak >= s.consecutive_evaluations:
             threshold = dict(step=steps, updates=updates, wall_seconds=row["wall_seconds"])
@@ -242,7 +257,7 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
             losses = csv.DictWriter(update_file, fieldnames=["step", "update", "wall_seconds", "actor_loss", "critic_loss"])
             evaluations = csv.DictWriter(eval_file, fieldnames=["step", "updates", "wall_seconds", "mean_return", "success_rate",
                 "training_mean_return", "training_success_rate", "completed_episodes", "mean_critic_loss",
-                "mean_policy_lag", "max_policy_lag", "mean_queue_delay_seconds"])
+                "mean_policy_lag", "max_policy_lag", "mean_queue_delay_seconds", "her_fraction"])
             transitions = csv.writer(transition_file)
             for writer in (episodes, losses, evaluations):
                 writer.writeheader()
@@ -274,7 +289,10 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                     max_lag = max(max_lag, lag)
                     lag_window.append(lag)
                     delay_window.append(delay)
-                    agent.replay.add(obs, action, reward, next_obs, terminated)
+                    if hasattr(agent.replay, "add_for_worker"):
+                        agent.replay.add_for_worker(worker, obs, action, reward, next_obs, terminated, truncated)
+                    else:
+                        agent.replay.add(obs, action, reward, next_obs, terminated)
                     steps += 1
                     counts[worker] += 1
                     transitions.writerow([steps, ticket, worker, version, lag, delay, int(terminated), int(truncated)])
@@ -309,6 +327,8 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
         raise
     finally:
         stop.set()
+        if hasattr(agent.replay, "close_goal_log"):
+            agent.replay.close_goal_log()
         start_gate.set()
         for process in processes:
             process.join(timeout=2)
@@ -339,6 +359,11 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                    held_out_success_rate=float(np.mean([t["success"] for t in test])),
                    last_2000_mean_critic_loss=float(np.mean(recent_losses)) if recent_losses else None,
                    mean_policy_lag=total_lag / steps, max_policy_lag=max_lag)
+    summary["replay_strategy"] = getattr(s, "replay_strategy", "uniform")
+    summary["goal_conditioned"] = getattr(s, "goal_conditioned", False)
+    summary["her_sampled"] = getattr(agent.replay, "sampled", 0)
+    summary["her_relabeled"] = getattr(agent.replay, "relabeled", 0)
+    summary["her_rejected"] = getattr(agent.replay, "rejected", 0)
     (output / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return agent, history, summary
 

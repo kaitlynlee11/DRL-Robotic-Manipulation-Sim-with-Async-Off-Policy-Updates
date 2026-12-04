@@ -16,6 +16,82 @@ from PIL import Image
 from .agent import DDPG
 from .experiment import Experiment, train_experiment
 from .tasks import CartesianTask
+from .robot_visual import render_robot, SLIDE_COLORS
+
+
+def robot_snapshot(task="door", seed=0, show_linkages=True):
+    """Render the actual training model at reset without running a policy."""
+    env = CartesianTask(task, render_mode="rgb_array")
+    try:
+        _, info = env.reset(seed=seed)
+        return render_robot(env, show_linkages), info
+    finally:
+        env.close()
+
+
+def robot_model_figure(seed=0):
+    """Saved notebook overview of the actual Cartesian robot in both tasks."""
+    from matplotlib.patches import Patch
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5), layout="constrained")
+    try:
+        for ax, task, title in zip(axes, ("reach3d", "door"), ("Random 3D reaching", "Door pushing")):
+            rgb, info = robot_snapshot(task, seed)
+            ax.imshow(rgb)
+            ax.axis("off")
+            xyz = info["effector"]
+            ax.set_title(f"{title}\nEnd effector XYZ = ({xyz[0]:.3f}, {xyz[1]:.3f}, {xyz[2]:.3f}) m")
+            items = [Patch(color="#f24d33", label="Red sphere: controlled end effector")]
+            items += [Patch(color=color, label=f"{axis} sliding linkage") for axis, color in SLIDE_COLORS.items()]
+            items += ([Patch(color="#33e666", label="Green sphere: reaching target")] if task == "reach3d" else
+                      [Patch(color="#3d85b3", label="Blue panel: passive hinged door"),
+                       Patch(color="#ffbf26", label="Gold point: door contact location")])
+            ax.legend(handles=items, loc="lower center", fontsize=8, framealpha=.95, ncol=2)
+        fig.suptitle("Three sliding joint linkages: X (orange), Y (green), Z (blue)\n"
+                     "Illustrative render-only gantry following the actual XYZ joint coordinates", fontsize=13)
+        return fig
+    except Exception:
+        plt.close(fig)
+        raise
+
+
+def robot_model_viewer():
+    """Inspect real MuJoCo reset scenes without training or loading a checkpoint."""
+    task = widgets.Dropdown(options=[("Door pushing", "door"), ("3D reaching", "reach3d")], description="Scene:")
+    seed = widgets.BoundedIntText(value=0, min=0, max=2**31-1, description="Reset seed:")
+    refresh = widgets.Button(description="Show robot", button_style="info")
+    linkages = widgets.Checkbox(value=True, description="Show XYZ sliding linkages", indent=False)
+    picture = widgets.Image(format="png", layout=widgets.Layout(width="100%", max_width="640px"))
+    status = widgets.HTML()
+    error = widgets.Output()
+
+    def render(change=None):
+        refresh.disabled = True
+        with error:
+            clear_output(wait=True)
+            try:
+                rgb, info = robot_snapshot(task.value, seed.value, linkages.value)
+                stream = io.BytesIO()
+                Image.fromarray(rgb).save(stream, format="PNG")
+                picture.value = stream.getvalue()
+                x, y, z = info["effector"]
+                status.value = (f"<b>XYZ slide robot:</b> red spherical end effector; "
+                    f"X={x:.3f}, Y={y:.3f}, Z={z:.3f} m.<br>"
+                    "The actor controls three slide-joint velocities (XYZ), up to 0.4 m/s per axis. "
+                    "Orange = X guide/carriage; green = Y guide/carriage; blue = Z sliding rod. "
+                    "The links are a render-only gantry schematic that follows the actual joint positions; they add no collision geometry or mass. "
+                    "The green sphere is the reaching target; the blue panel and gold contact point belong to the door. "
+                    "This view shows the initial state. Use <b>Replay the policy</b> below to watch learned motion.")
+            except Exception as exception:
+                status.value = "Preview unavailable; the saved overview above remains available."
+                print(f"Could not render the model: {exception}. Rendering requires an OpenGL context.")
+            finally:
+                refresh.disabled = False
+
+    task.observe(render, names="value")
+    linkages.observe(render, names="value")
+    refresh.on_click(render)
+    render()
+    return widgets.VBox([widgets.HBox([task, seed]), linkages, refresh, picture, status, error])
 
 
 def read_history(directory):
@@ -41,7 +117,7 @@ def learning_figure(history, x_axis="step"):
     return fig
 
 
-def rollout(agent, task, seed=100_000):
+def rollout(agent, task, seed=100_000, show_linkages=True):
     """Record frames from a noise-free policy; door motion comes from physics."""
     env = CartesianTask(task, render_mode="rgb_array")
     frames, telemetry = [], []
@@ -49,7 +125,7 @@ def rollout(agent, task, seed=100_000):
         obs, info = env.reset(seed=seed)
         for step in range(env.horizon + 1):
             stream = io.BytesIO()
-            Image.fromarray(env.render()).save(stream, format="PNG")
+            Image.fromarray(render_robot(env, show_linkages)).save(stream, format="PNG")
             frames.append(stream.getvalue())
             telemetry.append(dict(step=step, time=step * env.dt, distance=info["distance"],
                                   angle=info["door_angle"], success=info["is_success"]))
@@ -73,6 +149,7 @@ def episode_viewer(root="results"):
     policy = widgets.Dropdown(options=["Trained", "Untrained"], description="Policy:")
     seed = widgets.BoundedIntText(value=100_000, min=0, max=2**31 - 1, description="Target seed:")
     load = widgets.Button(description="Load episode", button_style="primary")
+    linkages = widgets.Checkbox(value=True, description="Show XYZ sliding linkages", indent=False)
     image = widgets.Image(format="png", layout=widgets.Layout(max_width="640px", width="100%"))
     play = widgets.Play(min=0, max=0, interval=40, description="Play")
     frame = widgets.IntSlider(min=0, max=0, description="Frame:", continuous_update=True)
@@ -102,7 +179,7 @@ def episode_viewer(root="results"):
                 trained = DDPG.load(directory / "checkpoint.pt")
                 if policy.value == "Untrained":
                     trained = DDPG(trained.obs_dim, trained.low, trained.high, trained.config)
-                frames, telemetry = rollout(trained, task, seed.value)
+                frames, telemetry = rollout(trained, task, seed.value, show_linkages=linkages.value)
                 state.update(frames=frames, telemetry=telemetry, task=task)
                 frame.max = play.max = len(frames) - 1
                 frame.value = 0
@@ -115,7 +192,7 @@ def episode_viewer(root="results"):
     frame.observe(show_frame, names="value")
     load.on_click(load_episode)
     load_episode()
-    return widgets.VBox([run, widgets.HBox([policy, seed]), load, image,
+    return widgets.VBox([run, widgets.HBox([policy, seed]), linkages, load, image,
                          widgets.HBox([play, frame]), status, error])
 
 

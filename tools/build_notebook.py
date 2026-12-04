@@ -39,6 +39,27 @@ RESULTS = ROOT / 'results'
 print('Project:', ROOT)
 print('Python:', sys.executable)
 print('Single-environment controls below; matched asynchronous comparison at the end.')"""),
+    md("""## Robot used in these experiments
+
+The views below show the **three sliding joint linkages** as a Cartesian gantry: **orange X guide and carriage**, **green Y guide and carriage**, and **blue telescoping Z linkage** ending at the red spherical end effector. The X carriage carries the Y guide; the Y carriage carries the Z linkage. Each actor action commands one of the three slide velocities, up to 0.4 m/s per axis.
+
+The colored linkages are a **render-only mechanical schematic driven by the actual XYZ joint positions**. The training model represents all three slides on the end-effector body; the added rails and carriages have no collision geometry, mass or effect on the trained policy. Toggle **Show XYZ sliding linkages** to compare with the original scene. During policy playback, all three linkages follow the learned motion frame by frame.
+
+For reaching, the green sphere marks the sampled target. For door pushing, the blue panel is the passive hinged door and the gold point marks its contact location. The gray vertical post is scene geometry, not a robot link. The saved overview is visible without a running kernel; use the scene selector below to inspect other reset seeds. To watch the trained robot move, use **Replay the policy** later in this notebook."""),
+    code("""# Reload helpers if this kernel was opened before the robot visuals were added.
+import importlib
+import ddpg.robot_visual as robot_visual
+import ddpg.notebook_ui as notebook_ui
+
+importlib.invalidate_caches()
+importlib.reload(robot_visual)
+notebook_ui = importlib.reload(notebook_ui)
+from ddpg.notebook_ui import robot_model_figure, robot_model_viewer, episode_viewer, rollout
+
+robot_overview = robot_model_figure(seed=0)
+display(robot_overview)
+plt.close(robot_overview)
+display(robot_model_viewer())"""),
     md("""## How the agent learns
 
 The actor predicts XYZ velocity commands in [-1, 1]. MuJoCo scales these to velocity-servo setpoints of ±0.4 m/s. A critic learns from replayed transitions and the actor follows the critic's action gradient. Slowly updated target networks provide Bellman targets. This is DDPG, with no demonstrations or scripted policy.
@@ -69,7 +90,7 @@ Choose the task and switch the horizontal axis between interactions, training se
     code("display(results_explorer(RESULTS))"),
     md("""## Replay the policy
 
-Select a saved run, choose **Trained** or **Untrained**, change the target/reset seed, then click **Load episode**. Press play or scrub the frame slider. Frames come from MuJoCo; the red sphere is the end effector, green marks the reaching target, and the gold point marks the door contact location. Frame time is simulated time, not training time.
+Select a saved run, choose **Trained** or **Untrained**, change the target/reset seed, then click **Load episode**. Press play or scrub the frame slider. Frames come from MuJoCo; the red sphere is the end effector, green marks the reaching target, and the gold point marks the door contact location. The orange X, green Y and blue Z sliding linkages follow the joint coordinates; these are render-only schematic links. Toggle **Show XYZ sliding linkages** before loading an episode to show or hide them. Frame time is simulated time, not training time.
 
 On a headless machine, configure a supported MuJoCo rendering backend before starting Python. Rendering requires an OpenGL context; headless training itself does not."""),
     code("display(episode_viewer(RESULTS))"),
