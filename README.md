@@ -90,3 +90,9 @@ Saved outputs include [per-run rewards, success rates, training types and times]
 ```
 
 `protocol.json` records the reference hyperparameters and training-source hashes; the analysis rejects incomplete runs or changed settings/source. The 30-seed notebook reads saved results without launching new training. Timing includes model and worker setup, collection, learning, monitoring, I/O and shutdown; fresh-target testing is included only in the separate total-run time.
+
+## Asynchronous NAF
+
+The [NAF door-pushing study](docs/naf-door-10-seed-results.md) and [NAF reaching study](docs/naf-reach3d-10-seed-results.md) use seeds 0–9, 1/2/4 environment collectors, one centralized learner and shared uniform replay. Each run retains DDPG's 20,000 aggregate-interaction budget and 19,000 updates. NAF jointly learns its value, greedy-mean and quadratic-advantage branches with one Bellman-regression optimizer. There is no separate actor objective or HER.
+
+Run or resume the study with `./.venv/Scripts/python.exe -m ddpg.naf_study run`. Outputs and live status are in `results/naf-10-seeds`; the Markdown reports and learning curves generate after training and audits complete. The manifest records settings, source snapshots and the definition of success versus cumulative learner updates per 1,000 wall-clock seconds. Saved NAF checkpoints load with `ddpg.naf.NAF.load(path)`.

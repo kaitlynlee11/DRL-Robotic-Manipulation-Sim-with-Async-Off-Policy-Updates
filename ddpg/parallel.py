@@ -148,7 +148,17 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
     torch.set_num_threads(1)
     config = Config(hidden=128, actor_lr=1e-3, gamma=0.98)
     eval_env = make_worker_env(s)
-    agent = DDPG(eval_env.observation_space.shape[0], eval_env.action_space.low, eval_env.action_space.high, config, s.seed)
+    if getattr(s, "algorithm", "ddpg") == "naf":
+        from .naf import NAF, NAFConfig
+        config = NAFConfig(learning_rate=getattr(s, "learning_rate", 0.001))
+        if getattr(s, "learning_rate_schedule", None) == "linear":
+            from .naf_decay import NAFLinearDecay
+            agent = NAFLinearDecay(eval_env.observation_space.shape[0], eval_env.action_space.low, eval_env.action_space.high,
+                                   config, s.seed, final_learning_rate=s.final_learning_rate, total_updates=s.steps-s.warmup)
+        else:
+            agent = NAF(eval_env.observation_space.shape[0], eval_env.action_space.low, eval_env.action_space.high, config, s.seed)
+    else:
+        agent = DDPG(eval_env.observation_space.shape[0], eval_env.action_space.low, eval_env.action_space.high, config, s.seed)
     if getattr(s, "replay_strategy", "uniform") == "her":
         from .her import HERReplayBuffer
         agent.replay = HERReplayBuffer(agent.obs_dim, 3, config.capacity, s.seed, s.task, s.her_probability)
@@ -176,6 +186,7 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
     eval_seconds, optimization_seconds, queue_wait_seconds = 0.0, 0.0, 0.0
     worker_start = time.perf_counter()
     metadata = dict(experiment=asdict(s), agent=asdict(config),
+                    algorithm=getattr(s, "algorithm", "ddpg"),
                     python=platform.python_version(), platform=platform.platform(), processor=platform.processor(),
                     device="cpu", torch_threads_per_process=1, cpu_count=os.cpu_count(),
                     gymnasium=gymnasium.__version__, mujoco=mujoco.__version__,
@@ -300,8 +311,8 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                         update_start = time.perf_counter()
                         actor_loss, critic_loss = agent.update()
                         optimization_seconds += time.perf_counter() - update_start
-                        if not np.isfinite([actor_loss, critic_loss]).all():
-                            raise FloatingPointError("Non-finite DDPG loss")
+                        if not all(np.isfinite(value) for value in (actor_loss, critic_loss) if value is not None):
+                            raise FloatingPointError("Non-finite learner loss")
                         updates += 1
                         loss_window.append(critic_loss)
                         recent_losses.append(critic_loss)
@@ -360,6 +371,8 @@ def train_parallel(settings=None, output="results/parallel/w1-seed0", on_evaluat
                    last_2000_mean_critic_loss=float(np.mean(recent_losses)) if recent_losses else None,
                    mean_policy_lag=total_lag / steps, max_policy_lag=max_lag)
     summary["replay_strategy"] = getattr(s, "replay_strategy", "uniform")
+    summary["algorithm"] = getattr(s, "algorithm", "ddpg")
+    summary["training_type"] = f"{summary['algorithm'].upper()} / asynchronous {s.workers}-worker collection / centralized learner / {summary['replay_strategy']} replay"
     summary["goal_conditioned"] = getattr(s, "goal_conditioned", False)
     summary["her_sampled"] = getattr(agent.replay, "sampled", 0)
     summary["her_relabeled"] = getattr(agent.replay, "relabeled", 0)

@@ -1,0 +1,28 @@
+[
+  {
+    "task": "reach3d",
+    "source": "C:\\Users\\kaitl\\DRL-Robotic-Manipulation-Sim-with-Async-Off-Policy-Updates\\results\\goal-conditioned-uniform-controls-30-seeds\\reach3d-uniform\\w1-seed0",
+    "training_seed": 0,
+    "workers": 1,
+    "test_seed": 100000,
+    "success": true,
+    "steps": 19,
+    "return_": -6.115808022245765,
+    "frames": 20,
+    "gif": "C:\\Users\\kaitl\\DRL-Robotic-Manipulation-Sim-with-Async-Off-Policy-Updates\\docs\\presentation\\assets\\reach3d-uniform-success.gif",
+    "note": "Selected successful held-out episode for illustration; XYZ gantry is render-only."
+  },
+  {
+    "task": "door",
+    "source": "C:\\Users\\kaitl\\DRL-Robotic-Manipulation-Sim-with-Async-Off-Policy-Updates\\results\\goal-conditioned-uniform-controls-30-seeds\\door-uniform\\w1-seed0",
+    "training_seed": 0,
+    "workers": 1,
+    "test_seed": 100000,
+    "success": true,
+    "steps": 26,
+    "return_": 44.63864208540707,
+    "frames": 27,
+    "gif": "C:\\Users\\kaitl\\DRL-Robotic-Manipulation-Sim-with-Async-Off-Policy-Updates\\docs\\presentation\\assets\\door-uniform-success.gif",
+    "note": "Selected successful held-out episode for illustration; XYZ gantry is render-only."
+  }
+]
