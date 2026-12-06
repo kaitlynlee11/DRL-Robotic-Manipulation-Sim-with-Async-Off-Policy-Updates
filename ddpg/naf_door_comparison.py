@@ -82,6 +82,83 @@ def run(root):
         write_status(root,phase='completed' if not failures else 'completed_with_numerical_failures',finished_epoch=time.time())
     except BaseException:write_status(root,phase='failed',error=traceback.format_exc(),finished_epoch=time.time());raise
 
+def policy_worker_success_curves(root,history_rows):
+    """Plot workers together within each task/method using observed checkpoints."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+    histories={}
+    for row in history_rows:
+        key=(row['task'],row['method'],int(row['workers']),int(row['seed']))
+        history=histories.setdefault(key,{})
+        step=float(row['step']);success=float(row['success_rate'])
+        if step in history:raise ValueError(f'Duplicate monitoring checkpoint: {key}, {step}')
+        if not np.isfinite(success) or not 0<=success<=1:raise ValueError(f'Invalid monitoring success: {key}')
+        history[step]=success
+    steps=np.arange(0,20001,2000)
+    colors=('#0072B2','#E69F00','#009E73')
+    slugs=('naf-001','ddpg-her-p02','ddpg-uniform')
+    sections={}
+    rel='../results/'+root.name
+    for task,title in (('reach3d','3D reaching'),('door','Door pushing')):
+        counts={(method,workers):sum(t==task and m==method and w==workers for t,m,w,seed in histories)
+                for method in METHODS for workers in (1,2,4)}
+        sample_note=('Each group below has 30 seeds. ' if all(n==30 for n in counts.values()) else
+                     'Groups use completed seeds only; legends identify groups with fewer than 30 seeds. ')
+        lines=[f'<!-- worker-success-curves:{task}:start -->',
+            '### Success curves by training type','',
+            'Each graph holds the training type fixed and overlays 1, 2 and 4 asynchronous workers. '
+            'Lines show means across the completed training seeds; shaded bands show one sample standard deviation '
+            'across seeds, clipped to 0–100%, not confidence intervals. '+sample_note+
+            'The x-axis counts aggregate real environment interactions across all workers, in thousands. '
+            'Success is measured without exploration on 20 fixed monitoring starts every 2,000 interactions, '
+            'including the untrained checkpoint. These are monitoring learning curves, distinct from the final fresh tests. '
+            'Points are connected directly without smoothing.','']
+        for method,slug in zip(METHODS,slugs):
+            fig,ax=plt.subplots(figsize=(9,5.2),layout='constrained')
+            for workers,color,marker in zip((1,2,4),colors,('o','s','^')):
+                group=[h for (t,m,w,seed),h in sorted(histories.items()) if t==task and m==method and w==workers]
+                if not group:continue
+                if any(sorted(h)!=steps.tolist() for h in group):raise ValueError('Monitoring grids do not match')
+                values=np.array([[h[step] for step in steps] for h in group])*100
+                mean=values.mean(0);sd=values.std(0,ddof=1) if len(group)>1 else np.zeros_like(mean)
+                label=f'{workers} worker'+('' if workers==1 else 's')
+                if len(group)!=30:label+=f' (n={len(group)})'
+                ax.plot(steps/1000,mean,color=color,marker=marker,markersize=4,linewidth=2,
+                        label=label)
+                ax.fill_between(steps/1000,np.maximum(0,mean-sd),np.minimum(100,mean+sd),color=color,alpha=.12)
+            ax.set(title=f'{title}: {method}',xlabel='Environment interactions (thousands)',
+                   ylabel='Evaluation success rate (%)',xlim=(0,20),ylim=(-2,102),
+                   xticks=np.arange(0,21,2),yticks=np.arange(0,101,20))
+            ax.yaxis.set_major_formatter(PercentFormatter(xmax=100,decimals=0))
+            ax.grid(alpha=.2)
+            if ax.has_data():ax.legend(loc='lower right',frameon=True)
+            filename=f'{task}-{slug}-success-vs-interactions-workers.png'
+            fig.savefig(root/filename,dpi=180);plt.close(fig)
+            lines += [f'#### {method}','',f'![{title}: {method}, success versus interactions for 1, 2 and 4 workers]({rel}/{filename})','']
+        lines += ['### Learning curves comparing training types','',f'<!-- worker-success-curves:{task}:end -->','']
+        sections[task]=lines
+    return sections
+
+def add_worker_curves(root):
+    """Refresh these six views from the existing report data, without training."""
+    with (root/'evaluation-history.csv').open() as file:history_rows=list(csv.DictReader(file))
+    sections=policy_worker_success_curves(root,history_rows)
+    text=REPORT.read_text(encoding='utf-8')
+    for task,lines in sections.items():
+        block='\n'.join(lines)
+        start=f'<!-- worker-success-curves:{task}:start -->'
+        end=f'<!-- worker-success-curves:{task}:end -->'
+        if start in text:
+            before,rest=text.split(start,1);_,after=rest.split(end,1)
+            text=before+block.rstrip()+after
+        else:
+            anchor=f'![{task} learning curves versus step]('
+            if text.count(anchor)!=1:raise ValueError(f'Expected one original plot anchor: {task}')
+            text=text.replace(anchor,block+'\n'+anchor,1)
+    REPORT.write_text(text,encoding='utf-8')
+
 def report(root):
     import matplotlib
     matplotlib.use('Agg')
@@ -128,6 +205,7 @@ def report(root):
         'Fresh success uses 100 noise-free tests per policy; training seed is the statistical unit. The NAF rate was selected using reaching seeds 0-9, '
         'so the aggregate reaching comparison is a follow-up rather than independent confirmation. Batches ran sequentially at different times.','']
     from .naf_lr_study import interval
+    worker_plot_sections=policy_worker_success_curves(root,history_rows)
     stats=[]
     for task in ('reach3d','door'):
         lines += [f'## {task}: final fresh tests','','Mean +/- sample SD across completed seeds. Success and SD are percent/percentage points. '
@@ -150,6 +228,7 @@ def report(root):
                     stats.append(dict(task=task,workers=w,reference=method,pairs=len(seeds),**stat));value=f"{stat['mean']:+.2f} [{stat['low']:+.2f}, {stat['high']:+.2f}]"
                 else:value='unavailable'
                 lines.append(f'| {w} | {method} | {len(seeds)} | {value} |')
+        lines+=['',*worker_plot_sections[task]]
         for axis in ('step','wall_seconds'):
             fig,axes=plt.subplots(2,3,figsize=(15,8),layout='constrained')
             for col,w in enumerate((1,2,4)):
@@ -175,6 +254,6 @@ def report(root):
     REPORT.write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('command',choices=('prepare','run','report'));parser.add_argument('--root',type=Path,default=ROOT);args=parser.parse_args()
-    {'prepare':prepare,'run':run,'report':report}[args.command](args.root.resolve())
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('command',choices=('prepare','run','report','worker-curves'));parser.add_argument('--root',type=Path,default=ROOT);args=parser.parse_args()
+    {'prepare':prepare,'run':run,'report':report,'worker-curves':add_worker_curves}[args.command](args.root.resolve())
 if __name__=='__main__':main()

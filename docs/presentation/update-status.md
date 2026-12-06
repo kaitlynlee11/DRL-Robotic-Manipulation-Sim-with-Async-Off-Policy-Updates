@@ -1,3 +1,5 @@
-# Presentation update complete
+# Learning-rate slide revision ready
 
-The deck and timed speaker script now include the completed 30-seed two-task comparison, five new result slides, and two embedded successful uniform-DDPG animations. The presentation has 25 slides and a planned 20-minute delivery.
+The [updated deck](asynchronous-ddpg-research-naf-learning-rate.pptx) has 28 slides and a planned delivery time of 21:15. Slide 20 follows Learning curves and computational cost and shows the original reaching learning-rate comparison figure. The speaker script and notes explain the selection and its limitations.
+
+PowerPoint currently locks asynchronous-ddpg-research-naf.pptx. Replacement is queued after it closes, with a guard against overwriting intervening edits. See [replacement status](../../tmp/naf-selection-slide/replacement-status.json).

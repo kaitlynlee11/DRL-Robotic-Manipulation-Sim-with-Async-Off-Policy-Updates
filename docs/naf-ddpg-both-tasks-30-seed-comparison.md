@@ -33,6 +33,27 @@ NAF minus DDPG, in percentage points, with 95% percentile seed-bootstrap interva
 | 4 | DDPG HER 0.2 | 30 | -13.50 [-25.17, -3.70] |
 | 4 | DDPG uniform | 30 | -11.93 [-24.07, -1.47] |
 
+<!-- worker-success-curves:reach3d:start -->
+### Success curves by training type
+
+Each graph holds the training type fixed and overlays 1, 2 and 4 asynchronous workers. Lines show means across the completed training seeds; shaded bands show one sample standard deviation across seeds, clipped to 0–100%, not confidence intervals. Each group below has 30 seeds. The x-axis counts aggregate real environment interactions across all workers, in thousands. Success is measured without exploration on 20 fixed monitoring starts every 2,000 interactions, including the untrained checkpoint. These are monitoring learning curves, distinct from the final fresh tests. Points are connected directly without smoothing.
+
+#### NAF 0.01
+
+![3D reaching: NAF 0.01, success versus interactions for 1, 2 and 4 workers](../results/naf-door-001-30-seeds/reach3d-naf-001-success-vs-interactions-workers.png)
+
+#### DDPG HER 0.2
+
+![3D reaching: DDPG HER 0.2, success versus interactions for 1, 2 and 4 workers](../results/naf-door-001-30-seeds/reach3d-ddpg-her-p02-success-vs-interactions-workers.png)
+
+#### DDPG uniform
+
+![3D reaching: DDPG uniform, success versus interactions for 1, 2 and 4 workers](../results/naf-door-001-30-seeds/reach3d-ddpg-uniform-success-vs-interactions-workers.png)
+
+### Learning curves comparing training types
+
+<!-- worker-success-curves:reach3d:end -->
+
 ![reach3d learning curves versus step](../results/naf-door-001-30-seeds/reach3d-learning-curves-step.png)
 
 
@@ -66,6 +87,27 @@ NAF minus DDPG, in percentage points, with 95% percentile seed-bootstrap interva
 | 2 | DDPG uniform | 30 | -16.67 [-30.00, -3.33] |
 | 4 | DDPG HER 0.2 | 30 | -12.43 [-24.87, -2.43] |
 | 4 | DDPG uniform | 30 | -12.43 [-24.87, -2.43] |
+
+<!-- worker-success-curves:door:start -->
+### Success curves by training type
+
+Each graph holds the training type fixed and overlays 1, 2 and 4 asynchronous workers. Lines show means across the completed training seeds; shaded bands show one sample standard deviation across seeds, clipped to 0–100%, not confidence intervals. Each group below has 30 seeds. The x-axis counts aggregate real environment interactions across all workers, in thousands. Success is measured without exploration on 20 fixed monitoring starts every 2,000 interactions, including the untrained checkpoint. These are monitoring learning curves, distinct from the final fresh tests. Points are connected directly without smoothing.
+
+#### NAF 0.01
+
+![Door pushing: NAF 0.01, success versus interactions for 1, 2 and 4 workers](../results/naf-door-001-30-seeds/door-naf-001-success-vs-interactions-workers.png)
+
+#### DDPG HER 0.2
+
+![Door pushing: DDPG HER 0.2, success versus interactions for 1, 2 and 4 workers](../results/naf-door-001-30-seeds/door-ddpg-her-p02-success-vs-interactions-workers.png)
+
+#### DDPG uniform
+
+![Door pushing: DDPG uniform, success versus interactions for 1, 2 and 4 workers](../results/naf-door-001-30-seeds/door-ddpg-uniform-success-vs-interactions-workers.png)
+
+### Learning curves comparing training types
+
+<!-- worker-success-curves:door:end -->
 
 ![door learning curves versus step](../results/naf-door-001-30-seeds/door-learning-curves-step.png)
 
