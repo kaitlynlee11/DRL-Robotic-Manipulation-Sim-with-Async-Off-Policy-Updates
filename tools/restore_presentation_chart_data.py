@@ -14,6 +14,7 @@ with zipfile.ZipFile(source) as original,zipfile.ZipFile(candidate) as draft:
         if '/charts/' not in name or not name.endswith('.xml') or '/_rels/' in name:continue
         matches=[n for n in parts if '/charts/' in n and posixpath.basename(n)==posixpath.basename(name) and '/_rels/' not in n]
         draft_name=name if name in parts else (matches[0] if len(matches)==1 else None)
+        if draft_name is None and name in changed:continue
         assert draft_name, f'Original chart path changed: {name}'
         if name in changed:
             # These charts were deliberately reauthored from verified literal

@@ -1,0 +1,35 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+const root=process.cwd(),b=path.join(root,'tmp/reward-slide');await fs.mkdir(b,{recursive:true});
+const runtime='C:/Users/kaitl/.cache/codex-runtimes/codex-primary-runtime/dependencies',skill='C:/Users/kaitl/.codex/plugins/cache/openai-primary-runtime/presentations/26.1112.11217/skills/presentations';
+process.env.RUNTIME_NODE_MODULES=path.join(runtime,'node/node_modules');
+const req=createRequire(path.join(process.env.RUNTIME_NODE_MODULES,'__runtime__.cjs'));
+const {Presentation,PresentationFile,FileBlob}=await import(pathToFileURL(req.resolve('@oai/artifact-tool')).href);
+const target=path.join(root,'docs/presentation/asynchronous-ddpg-research-presentation.pptx');await fs.copyFile(target,path.join(b,'source.pptx'));
+const old=await PresentationFile.importPptx(await FileBlob.load(target));
+const anchor=old.slides.items.findIndex(s=>s.shapes.items.some(sh=>String(sh.text).includes('Episodes until first')));if(anchor<0)throw Error('Anchor missing');
+await fs.writeFile(path.join(b,'before.png'),new Uint8Array(await(await old.export({slide:old.slides.items[anchor],format:'png',scale:1})).arrayBuffer()));
+execFileSync(path.join(root,'.venv/Scripts/python.exe'),[path.join(root,'tools/insert_reward_slide.py'),b,'data'],{stdio:'inherit'});
+const rows=JSON.parse(await fs.readFile(path.join(b,'data.json'),'utf8'));
+const p=Presentation.create({slideSize:{width:1280,height:720}}),s=p.slides.add();s.background.fill='#FFFFFF';
+function txt(t,x,y,w,h,size=22,color='#10253F',bold=false){const sh=s.shapes.add({geometry:'textbox',position:{left:x,top:y,width:w,height:h},fill:'none',line:{fill:'none',width:0}});sh.text=t;sh.text.style={typeface:'Arial',fontSize:size,color,bold,insets:0,autoFit:'none'};}
+txt('Average episodic rewards',70,42,1140,70,42,'#10253F',true);
+txt('Training episode returns · mean ± standard deviation across 30 seeds',72,133,1136,40,25,'#007F86');
+const t=s.tables.add({rows:7,columns:6,left:70,top:205,width:1140,height:350,columnWidths:[155,115,217.5,217.5,217.5,217.5],values:[['Task','Workers','DDPG\nuniform','DDPG\nHER 0.2','NAF 0.01\nuniform','NAF 0.01\nHER 0.2'],...rows]});
+t.rows[0].height=58;t.borders.assign({fill:'#DCE4EC',width:1});
+for(let r=0;r<7;r++)for(let c=0;c<6;c++){const cell=t.getCell(r,c);cell.fill=r===0?'#10253F':r<=3?'#EDF4F7':'#FFFFFF';cell.text.style={typeface:'Arial',fontSize:r===0?21:22,color:r===0?'#FFFFFF':'#10253F',bold:r===0,alignment:c>=1?'center':'left'};}
+txt('Each seed contributes its average return over completed training episodes. Higher is better within each task.\nHER values use actual episode rewards; reward scales differ between tasks.',72,600,1136,60,20,'#516172');
+s.speakerNotes.text='Average training episodic return, not final evaluation reward. Each cell averages average_training_episodic_reward across 30 completed seeds and reports sample standard deviation across seeds. All configurations use 20,000 aggregate interactions. Training includes exploration and warmup. HER rewards here are actual environment rewards rather than relabeled replay rewards. Sources: results/naf-her-p02-both-tasks-30-seeds/manifest.json and each referenced summary.json, average_training_episodic_reward.';
+await(await PresentationFile.exportPptx(p)).save(path.join(b,'new-slide.pptx'));
+execFileSync(path.join(root,'.venv/Scripts/python.exe'),[path.join(root,'tools/insert_reward_slide.py'),b,'insert'],{stdio:'inherit'});
+const candidate=path.join(b,'candidate.pptx');
+const normalized=path.join(b,'normalized.pptx');execFileSync(path.join(runtime,'python/python.exe'),[path.join(root,'tools/restore_presentation_chart_data.py'),path.join(b,'source.pptx'),candidate,normalized],{stdio:'inherit'});await fs.copyFile(normalized,candidate);
+const edited=await PresentationFile.importPptx(await FileBlob.load(candidate));
+await fs.writeFile(path.join(b,'new-slide.png'),new Uint8Array(await(await edited.export({slide:edited.slides.items[anchor],format:'png',scale:1})).arrayBuffer()));
+await fs.writeFile(path.join(b,'after-anchor.png'),new Uint8Array(await(await edited.export({slide:edited.slides.items[anchor+1],format:'png',scale:1})).arrayBuffer()));
+const {finalizePresentation}=await import(pathToFileURL(path.join(skill,'container_tools/artifact_tool_utils.mjs')).href);await fs.mkdir(path.join(b,'validated'),{recursive:true});
+const stamp=Date.now(),result=await finalizePresentation({workspaceDir:root,candidatePath:candidate,finalPath:path.join(b,'validated',`reward-${stamp}.pptx`),pythonExecutable:path.join(runtime,'python/python.exe'),integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),explicitTotalSlideCount:old.slides.items.length+1,requiredNativeTableOwnerSlides:[anchor+1],layoutArgs:['--expected-slide-size-emu','12192000,6858000','--require-native-table-slide',String(anchor+1)],verifyArtifactToolImport:true,receiptPath:path.join(b,`validation-${stamp}.json`)});
+await fs.writeFile(path.join(b,'ready.json'),JSON.stringify({final:result.finalPath,target,slide:anchor+1}));console.log('Reward slide validated.');
